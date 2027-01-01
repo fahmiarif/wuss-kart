@@ -12,7 +12,7 @@ Buka lewat server lokal, misalnya `npx serve .`, lalu buka alamat yang muncul. P
 |---|---|---|---|
 | Belok | Bantalan kiri | A / D | Analog kiri |
 | Tembak / pakai item | Tombol Tembak | Spasi | X / RB |
-| Rem, tahan untuk mundur | Rem | S | B |
+| Rem, tahan untuk mundur | - (putar balik otomatis) | S | B |
 | Gas (bawaan otomatis) | - | W | A |
 | Drift | Otomatis saat belok panjang | Otomatis, atau tahan Shift | Otomatis, atau LB |
 

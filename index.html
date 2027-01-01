@@ -51,7 +51,6 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 #item small{position:absolute;left:0;right:0;bottom:-2px;font:400 20px/1 "Lilita One",Impact,sans-serif;-webkit-text-stroke:.2em #40210f;paint-order:stroke fill}#item:active{transform:scale(.93)}#item.kos{background:#5b4638c0;box-shadow:none}#item.kos svg{opacity:.45}
 
 
-#brake{position:absolute;right:42px;bottom:158px;width:72px;height:60px;border-radius:18px;background:#b3261ecc;border:4px solid #fff;font-size:19px}#brake.dn{background:#ff6a5e;transform:scale(.94)}
 .gas{display:none;width:100%;height:46px;margin-top:10px;border-radius:12px;background:#40210f;border:3px solid #ffdc5c;font-size:17px}body.desk .gas,body.pad .gas{display:block}
 #warn{position:absolute;left:14px;top:132px;display:flex;align-items:center;gap:10px;padding:6px 14px 6px 8px;border:3px solid #ff3d2e;white-space:nowrap}#warn svg{width:38px;height:38px;animation:wb .25s infinite alternate}#warn i{display:block;height:8px;border-radius:4px;background:#0007;overflow:hidden}#warn b{display:block;height:100%;background:#ff3d2e}@keyframes wb{to{transform:scale(1.2) rotate(14deg)}}
 #hud.danger::after{content:"";position:fixed;inset:0;box-shadow:inset 0 0 38px 2px #ff2a1ab0;animation:dg .35s infinite alternate}@keyframes dg{from{opacity:.35}}
@@ -59,7 +58,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 #item.has svg{animation:pop .35s}@keyframes pop{0%{transform:scale(.3) rotate(-30deg)}60%{transform:scale(1.3)}}
 #item.has{background:#3aa53f;box-shadow:inset 0 7px #8fe07a,inset 0 -8px #1f6e28}#item svg{width:100%;height:100%;display:block}
 #keys{display:none;position:absolute;left:16px;bottom:16px;padding:8px 14px;font-size:15px}
-body.desk #pad,body.desk #brake{display:none}
+body.desk #pad{display:none}
 body.desk #keys{display:block}
 body.desk #item{right:auto;left:16px;bottom:66px;width:100px;height:100px;padding:16px}
 body.desk #tr{bottom:16px}body.desk #spd{position:absolute;right:6px;bottom:0;font-size:74px}body.desk #dm{bottom:60px}
@@ -79,7 +78,6 @@ body.desk #tr{bottom:16px}body.desk #spd{position:absolute;right:6px;bottom:0;fo
   <div id="warn" class="dark" hidden><svg viewBox="0 0 64 64"></svg><div><span id="wN"></span><i><b id="wB"></b></i></div></div>
   <div id="pad"><div id="knob"></div></div>
   <button id="item" aria-label="Tembak atau pakai item"></button>
-  <button id="brake" class="t">Rem</button>
   <div id="keys" class="dark">W gas, S rem, A / D belok, Spasi tembak</div>
 </div></div>
 
@@ -650,7 +648,6 @@ pad.onpointerdown=e=>{padOn=e.pointerId;try{pad.setPointerCapture(padOn)}catch{}
 pad.onpointerup=pad.onpointercancel=()=>{padOn=null;inp.pad=0;$('knob').style.transform=''};
 
 $('item').onpointerdown=e=>{try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}inp.fire=true;use(me)};$('item').onpointerup=$('item').onpointercancel=()=>inp.fire=false;
-{const b=$('brake'),f=v=>()=>{inp.brake=v;b.classList.toggle('dn',v)};b.onpointerdown=f(true);b.onpointerup=b.onpointercancel=b.onpointerleave=f(false)}
 const gasUI=()=>document.querySelectorAll('.gas').forEach(b=>{b.textContent='Gas otomatis: '+(autoGas?'nyala':'mati');b.setAttribute('aria-pressed',autoGas)});gasUI();
 document.querySelectorAll('.gas').forEach(b=>b.onclick=()=>{autoGas=!autoGas;try{localStorage.wussGas=autoGas?'1':'0'}catch{}gasUI()});
 // Stik: A gas, B rem, X item, LB/RB/RT drift, Start jeda
@@ -720,12 +717,13 @@ function drive(k,d){if(k.fall>0){k.fall-=d;k.fv+=30*d;k.air-=k.fv*d;k.lat+=Math.
   if(!k.auto){const a=abs(k.steer);k.dT=a>(k.held?.2:.5)&&k.v>17&&k.air<=0&&!k.spin&&abs(k.lat)<C.road+1?(k.dT||0)+d:0;if(!k.drift&&k.dT>(k.held?.02:.3)){k.drift=Math.sign(k.steer);k.charge=k.chain=0}
     if(k.drift){if(k.v<12||k.spin>0)endDrift(k);else if(a<.25||Math.sign(k.steer)!==k.drift)payoff(k);else if(k.air<=0&&k.chain<3&&(k.charge+=d/[.8,.95,1.1][k.chain])>=1){k.chain++;k.charge=k.chain<3?0:1;const f=[0,1050,1320,1650][k.chain];if(k===me){snd(f,f*1.02,.13,'sine',.12);snd(f*1.5,f*1.5,.1,'sine',.06,.05)}}}}
   const rate=k.drift?k.steer*C.turn*1.08*k.trn:k.steer*C.turn*k.trn*clamp(k.v/11,-.7,1)*(k.air>0?.6:1);
+  if(k===me&&!k.auto){k.wT=cos(k.rel)<-.2&&!brake&&k.v>=0?(k.wT||0)+d:0;if(k.wT>.9)k.tb=true;if(k.tb){k.rel=damp(k.rel,0,5,d);k.v=min(k.v,13);if(abs(k.rel)<.25)k.tb=false}}else k.tb=false;
   if(k.spin<=0)k.rel-=rate*d;
   const dr=k.drift?k.drift*.58:(k.vd||0)*.42;k.body=damp(k.body,dr,dr?7:9,d);
   const K0=KV[k.idx],ds=cos(k.rel)*k.v*d/max(.45,1+K0*k.lat);k.prog+=ds/STEP;k.lat-=sin(k.rel)*k.v*d;k.rel=ang(k.rel-K0*ds);
   const inA=ag(k.idx),W=WL[k.idx];if(k===me&&inA&&!allAG&&k.agv<.01&&k.v>8){flash('Antigravitasi!');snd(200,1200,.6,'sine',.12)}k.agv=clamp(k.agv+(inA?3:-3)*d,0,1);
   if(OPEN[k.idx]&&!k.auto){if(abs(k.lat)>8.9&&k.air<.15||abs(k.lat)>12)fall(k)}else if(abs(k.lat)>W){const sg=Math.sign(k.lat);k.lat=sg*W;
-    const df=k.rel,fw=abs(df)<PI/2,a=fw?df:ang(df+PI),im=abs(sin(df));if(k.v<0)k.v*=.985;else if((fw?a:-a)*sg<0){k.v*=1-min(.9,im*4*d+(k.bump<=0?im*.35:0));if(k.bump<=0&&im>.25&&k===me){shake=.3;snd(120,50,.15,'square',.1)}k.bump=.4;k.rel-=a*min(1,7*d)+sg*-.25*d*(fw?1:-1)}}
+    const df=k.rel,fw=abs(df)<PI/2,a=fw?df:ang(df+PI),im=abs(sin(df));if(k.v<0)k.v*=.985;else if(!k.tb&&(fw?a:-a)*sg<0){k.v*=1-min(.9,im*4*d+(k.bump<=0?im*.35:0));if(k.bump<=0&&im>.25&&k===me){shake=.3;snd(120,50,.15,'square',.1)}k.bump=.4;k.rel-=a*min(1,7*d)+sg*-.25*d*(fw?1:-1)}}
   k.bump-=d;
   // lintasan
   k.padT-=d;k.rampT-=d;const near=(s,w)=>abs(gap(s,k.prog))<w;
