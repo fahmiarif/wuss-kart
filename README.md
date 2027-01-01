@@ -36,3 +36,7 @@ Arena ada di objek `AREN`. Tiap arena punya titik trek (`pts`), tampilan dan rin
 ## Statistik pemain
 
 Pemain unik dihitung per perangkat (nomor acak di `localStorage`) lewat Edge Function Supabase `wuss`. Buka `/statistik.html` dengan kode rahasia `STAT_KODE` yang disimpan di Supabase. `api/ping.js` dipanggil harian supaya database gratis tidak dijeda.
+
+## Tingkat kesulitan dan papan peringkat
+
+Tingkat kesulitan ada di objek `DIF`. Papan peringkat menyimpan waktu terbaik per perangkat per arena di tabel `skor`; nama panggilan disaring di Edge Function dan bisa dihapus dari `/statistik.html`.
