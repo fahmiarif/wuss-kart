@@ -40,3 +40,7 @@ Pemain unik dihitung per perangkat (nomor acak di `localStorage`) lewat Edge Fun
 ## Tingkat kesulitan dan papan peringkat
 
 Tingkat kesulitan ada di objek `DIF`. Papan peringkat menyimpan waktu terbaik per perangkat per arena di tabel `skor`; nama panggilan disaring di Edge Function dan bisa dihapus dari `/statistik.html`.
+
+## Grafis
+
+Ada dua mutu: tinggi dan rendah (tombol Grafis di menu dan Jeda). Mutu tinggi memakai pantulan lingkungan, normal map, dedaunan kartu, rumput, dan color grading. Arena Kebun Kelapa punya versi lengkapnya di `AREN.kebun.hq()`.
