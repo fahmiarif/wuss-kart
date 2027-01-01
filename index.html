@@ -43,7 +43,8 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 #dm b{display:block;height:100%;width:0;background:#ffc81f}#dm b{background:var(--tc,#45d6ff)}#dm.hot{box-shadow:0 0 0 3px #fff,0 0 18px 4px var(--tc)}#dm.hot b{background:linear-gradient(#fff,var(--tc) 55%)}
 #cd{position:absolute;right:calc(100% + 8px);top:5px;display:flex;gap:5px}#cd u{width:15px;height:15px;border-radius:50%;background:#40210fc9;border:2px solid #fff}#cd u:nth-child(1).on{background:#45d6ff}#cd u:nth-child(2).on{background:#ff9a1f}#cd u:nth-child(3).on{background:#ff4fd0}#dm.burn b{background:#777}
 #ch{position:absolute;left:0;right:0;top:-32px;text-align:center;font-size:22px;color:#fff}
-#pad{position:absolute;left:14px;bottom:22px;width:184px;height:104px;border-radius:52px;background:#40210f80;border:4px solid #ffffffb0;pointer-events:auto;touch-action:none;display:flex;justify-content:space-between;align-items:center;padding:0 20px}
+#pad{position:absolute;left:14px;bottom:22px;width:184px;height:104px;border-radius:52px;background:#40210f80;border:4px solid #ffffffb0;pointer-events:none;touch-action:none;display:flex;justify-content:space-between;align-items:center;padding:0 20px}#pad.on{border-color:#ffdc5c}
+#gsr{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);white-space:nowrap;padding:5px 12px;border-radius:14px;background:#40210fe0;font-size:15px}#pad.on #gsr{display:none}body:not(.desk) #item::after{content:"";position:absolute;inset:-24px;border-radius:50%}
 #pad::before,#pad::after{content:"";border:20px solid transparent;border-right:30px solid #fff;border-left:0}
 #pad::after{border-right:0;border-left:30px solid #fff}
 #knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#ffc81f;border:4px solid #40210f}
@@ -76,7 +77,7 @@ body.desk #tr{bottom:16px}body.desk #spd{position:absolute;right:6px;bottom:0;fo
   <div id="msg" class="t" role="status"></div>
   <div id="dm" class="dark"><div id="ch" class="t"></div><div id="cd"><u></u><u></u><u></u></div><i><b id="db"></b></i></div>
   <div id="warn" class="dark" hidden><svg viewBox="0 0 64 64"></svg><div><span id="wN"></span><i><b id="wB"></b></i></div></div>
-  <div id="pad"><div id="knob"></div></div>
+  <div id="pad"><div id="knob"></div><span id="gsr" hidden>Geser di mana saja</span></div>
   <button id="item" aria-label="Tembak atau pakai item"></button>
   <div id="keys" class="dark">W gas, S rem, A / D belok, Spasi tembak</div>
 </div></div>
@@ -158,7 +159,7 @@ body.desk #tr{bottom:16px}body.desk #spd{position:absolute;right:6px;bottom:0;fo
 </style>
 <div id="rot" class="ov" role="dialog" aria-labelledby="rT" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><g class="hp"><rect x="21" y="11" width="22" height="42" rx="4" fill="#f9a90e"/><path d="M29 47h6"/></g><path d="M8 24A26 26 0 0 1 22 8M22 8l-8 0M22 8l-1 8" stroke="#ffdc5c"/></svg><h2 class="t" id="rT">Putar HP-mu</h2><p>Jalannya terlihat lebih luas kalau HP dimiringkan.</p><small>Layar tidak ikut berputar? Matikan kunci rotasi di HP.</small><button id="rX" class="sec">Main tegak saja</button></div>
 <div id="how" class="ov" hidden style="z-index:5;background:#40210fd0;justify-content:safe center"><div class="wood"><h2 class="t">Cara main</h2>
-    <p><b>Setir:</b> geser tombol panah. Gas jalan sendiri.</p>
+    <p><b>Setir:</b> sentuh layar di mana saja, lalu geser ke kiri atau kanan. Gas jalan sendiri.</p>
     <p><b>Tembak:</b> kelapa yang kamu kumpulkan jadi peluru. Peti berisi senjata lebih kuat.</p>
     <p><b>Drift otomatis:</b> belok terus untuk mengisi turbo, luruskan untuk melesat.</p>
     <p><b>Diincar batok?</b> Tangkis dengan pisang atau perisai.</p>
@@ -832,9 +833,19 @@ function whoosh(t){if(!AC||mute)return;
 const key={},inp={pad:0,drift:false,brake:false},gp={x:0,gas:0,brake:0,b:[]};let autoGas=true;try{autoGas=localStorage.wussGas!=='0'}catch{}
 let padOn=null;
 const down=()=>{if(!inp.drift){inp.drift=true;me.held=true}},up=()=>{inp.drift=false;me.held=false};
-const pad=$('pad'),padMove=e=>{const r=pad.getBoundingClientRect(),q=clamp((e.clientX-r.left-r.width/2)/(r.width*.3),-1,1);inp.pad=q;$('knob').style.transform=`translateX(${q*56}px)`};
-pad.onpointerdown=e=>{padOn=e.pointerId;try{pad.setPointerCapture(padOn)}catch{}padMove(e)};pad.onpointermove=e=>{if(e.pointerId===padOn)padMove(e)};
-pad.onpointerup=pad.onpointercancel=()=>{padOn=null;inp.pad=0;$('knob').style.transform=''};
+/* Setir geser: sentuh di mana saja selain tombol, lalu geser. Titik tengah ikut jempol, jadi balik arah langsung terasa. */
+const pad=$('pad'),GS=52;let gx0=0;
+const main_=()=>(state==='race'||state==='count')&&!paused,bukanSetir=e=>e.target.closest?.('button,input,a,.ov');
+const lepas=()=>{padOn=null;inp.pad=0;$('knob').style.transform='';pad.classList.remove('on')};
+const setir=x=>{const d=x-gx0;if(abs(d)>GS)gx0=x-Math.sign(d)*GS;const q=(x-gx0)/GS,a=max(0,abs(q)-.08)/.92;inp.pad=Math.sign(q)*a;$('knob').style.transform=`translateX(${q*56}px)`};
+addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||!main_()||bukanSetir(e))return;if(padOn!=null)lepas();const b=pad.getBoundingClientRect();const pcx=b.left+b.width/2,pcy=b.top+b.height/2;padOn=e.pointerId;
+  // menekan panah pada kontroler tetap langsung belok
+  const di=abs(e.clientX-pcx)<b.width/2+14&&abs(e.clientY-pcy)<b.height/2+14;gx0=di?pcx:e.clientX;pad.classList.add('on');setir(e.clientX);if(!di&&geserN<3)geserN=3,catatGeser()});
+addEventListener('pointermove',e=>{if(e.pointerId!==padOn)return;if(!main_())return lepas();setir(e.clientX)});
+for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerId===padOn)lepas()});addEventListener('blur',lepas);
+// cegah gerakan "kembali" dari tepi layar di iPhone saat balapan
+addEventListener('touchstart',e=>{if(main_()&&e.cancelable&&!bukanSetir(e))e.preventDefault()},{passive:false});
+let geserN=0;try{geserN=+localStorage.wussGeser||0}catch{}const catatGeser=()=>{try{localStorage.wussGeser=geserN}catch{}};
 
 $('item').onpointerdown=e=>{try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}inp.fire=true;use(me)};$('item').onpointerup=$('item').onpointercancel=()=>inp.fire=false;
 const gasUI=()=>document.querySelectorAll('.gas').forEach(b=>{b.textContent='Gas otomatis: '+(autoGas?'nyala':'mati');b.setAttribute('aria-pressed',autoGas)});gasUI();
@@ -1053,10 +1064,10 @@ function goArena(id){aSel=id;try{localStorage.wussArena=id}catch{}if(ARID===id){
 $('aL').onclick=e=>{const b=e.target.closest('.ar');if(b&&!$('are').classList.contains('busy')){aSel=b.dataset.a;try{localStorage.wussArena=aSel}catch{}areUI();snd(500,700,.08,'sine',.07)}};$('bAr').onclick=arenas;$('bPa').onclick=()=>papan(ARID);$('bPb').onclick=()=>papan(aSel);
 $('aD').onclick=e=>{const b=e.target.closest('button');if(!b)return;dif=b.dataset.d;try{localStorage.wussDif=dif}catch{}areUI();snd(600,800,.08,'sine',.07)};
 const aMove=n=>{aSel=AID[(AID.indexOf(aSel)+n+AID.length)%AID.length];areUI();snd(500,700,.08,'sine',.07)};
-function start(){audio();lapor('mulai');if(!sv.main){sv.main=1;save()}$('gar').hidden=$('nav').hidden=$('are').hidden=true;disc.visible=false;grid();cam.clearViewOffset();for(const k of K)k.m.g.visible=true;old={};state='count';paused=false;cd=3.9;cdn=9;raceT=doneN=shown=0;camNew=true;fx=kick=0;for(const i of['menu','end','pau'])$(i).hidden=true;$('hud').hidden=false;say('');cekPutar()}
+function start(){audio();lapor('mulai');if(!sv.main){sv.main=1;save()}$('gar').hidden=$('nav').hidden=$('are').hidden=true;disc.visible=false;grid();cam.clearViewOffset();for(const k of K)k.m.g.visible=true;old={};state='count';paused=false;cd=3.9;cdn=9;raceT=doneN=shown=0;camNew=true;fx=kick=0;for(const i of['menu','end','pau'])$(i).hidden=true;$('hud').hidden=false;say('');lepas();$('gsr').hidden=!touch||geserN>=3;if(geserN<3){geserN++;catatGeser()}cekPutar()}
 function finish(){const o=ranked();$('eT').textContent=['','Juara 1!','Posisi 2','Posisi 3','Posisi 4'][me.done];$('eD').textContent=AR.n+', tingkat '+DIF[dif].n.toLowerCase();$('rank').innerHTML=o.map((k,i)=>`<li class="${k===me?'me':''}">${i+1}<i style="background:${k.col}"></i>${k.name}<span>${k.done?fmt(k.time):'masih balapan'}</span></li>`).join('');
   $('prz').innerHTML=COIN+`<b>+${prize}</b> koin. Tabungan: ${sv.coins.toLocaleString('id')}${me.hits?`. Tembakan kena: ${me.hits} (+${me.hc})`:''}`;let b=0;try{b=+localStorage[bKey(ARID)]||0;if(!b||me.time<b)localStorage[bKey(ARID)]=b=me.time}catch{}$('best').textContent=b?AR.n+', waktu terbaikmu: '+fmt(b):'';say('');$('end').hidden=false}
-function pause(f){if(state!=='race'&&state!=='count')return;if(f!==true&&!$('rot').hidden)return;paused=f??!paused;$('pau').hidden=!paused;up()}
+function pause(f){if(state!=='race'&&state!=='count')return;if(f!==true&&!$('rot').hidden)return;lepas();paused=f??!paused;$('pau').hidden=!paused;up()}
 $('bGo').onclick=$('bGa').onclick=$('bGa2').onclick=()=>ke(1);homeUI();$('bRe').onclick=$('bRe2').onclick=start;$('bPause').onclick=()=>pause();$('bRes').onclick=()=>pause(false);$('bSnd').onclick=()=>{mute=!mute;if(OUT)OUT.gain.setTargetAtTime(mute?0:1,AC.currentTime,.03);$('sw').setAttribute('d',mute?'M17 9l5 6M22 9l-5 6':'M17 9q2.5 3 0 6')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause(true);AC?.suspend()}else AC?.resume()});
 const grUI=()=>document.querySelectorAll('.gr').forEach(b=>b.textContent=HQ?'Grafis: tinggi':b.closest('#menu')?'Grafis: rendah. Coba yang tinggi!':'Grafis: rendah');grUI();
