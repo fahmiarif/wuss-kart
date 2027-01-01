@@ -16,7 +16,7 @@ Buka lewat server lokal, misalnya `npx serve .`, lalu buka alamat yang muncul. P
 | Rem, tahan untuk mundur | Rem | S | B |
 | Gas (bawaan otomatis) | - | W | A |
 
-Angka untuk mengatur rasa main ada di objek `C` di awal skrip.
+Angka untuk mengatur rasa main ada di objek `C` di awal skrip. Kekuatan efek turbo (FOV, blur, garis kecepatan) ada di objek `FX`.
 
 ## Kendaraan dan koin
 
