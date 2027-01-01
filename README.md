@@ -21,3 +21,14 @@ Angka untuk mengatur rasa main ada di objek `C` di awal skrip. Kekuatan efek tur
 ## Kendaraan dan koin
 
 Kendaraan ada di objek `VEH`: nama, harga, statistik `[kecepatan, akselerasi, kendali, turbo]` (skala 1-5), dan bentuk 3D-nya. Hadiah per balapan: 300, 200, 120, 60 koin untuk posisi 1-4, ditambah 5 koin per kelapa yang tersisa. Koin dan kendaraan pemain tersimpan di browser masing-masing (`localStorage`).
+
+## Arena
+
+Arena ada di objek `AREN`. Tiap arena punya titik trek (`pts`), tampilan dan rintangan (`build()`), pengali koin (`mul`), dan nada musik (`key`, `bpm`, `lead`).
+
+| Arena | Tantangan | Koin |
+|---|---|---|
+| Kebun Kelapa | Jalur antigravitasi | x1 |
+| Pantai Ombak | Ombak pasang, kepiting | x1,2 |
+| Dalam Rumah | Cakar kucing, tumpahan susu | x1,3 |
+| Luar Angkasa | Gravitasi rendah, meteor, tepi tanpa pagar | x1,5 |
