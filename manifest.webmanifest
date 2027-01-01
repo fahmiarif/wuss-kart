@@ -1,0 +1,17 @@
+{
+  "name": "Wuss Kart",
+  "short_name": "Wuss Kart",
+  "description": "Balap kart tropis: tembak, drift, dan melesat di empat arena.",
+  "lang": "id",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#58b7ee",
+  "theme_color": "#40210f",
+  "icons": [
+    { "src": "/ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

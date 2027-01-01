@@ -11,10 +11,10 @@ Buka lewat server lokal, misalnya `npx serve .`, lalu buka alamat yang muncul. P
 | Aksi | HP | Keyboard | Stik |
 |---|---|---|---|
 | Belok | Bantalan kiri | A / D | Analog kiri |
-| Drift | Tahan Drift | Spasi | LB / RB |
-| Item | Tombol item | E | X |
+| Tembak / pakai item | Tombol Tembak | Spasi | X / RB |
 | Rem, tahan untuk mundur | Rem | S | B |
 | Gas (bawaan otomatis) | - | W | A |
+| Drift | Otomatis saat belok panjang | Otomatis, atau tahan Shift | Otomatis, atau LB |
 
 Angka untuk mengatur rasa main ada di objek `C` di awal skrip. Kekuatan efek turbo (FOV, blur, garis kecepatan) ada di objek `FX`.
 
