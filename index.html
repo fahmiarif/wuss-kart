@@ -129,7 +129,7 @@ body.desk #tr{bottom:16px}body.desk #spd{position:absolute;right:6px;bottom:0;fo
   <div id="gW" class="dark"><button id="gL" aria-label="Sebelumnya"><svg viewBox="0 0 24 24"><path d="M17 3v18L5 12z"/></svg></button><div id="car"></div><button id="gR" aria-label="Berikutnya"><svg viewBox="0 0 24 24"><path d="M7 3v18l12-9z"/></svg></button></div>
   <button id="gGo" class="go t"></button>
 </div>
-<div id="pau" class="ov" hidden><div class="wood"><h2 class="t">Jeda</h2><button class="gas" type="button"></button><button id="bRes" class="go t">Lanjut</button><button id="bRe2" class="go t">Ulang balapan</button><button id="bGa2" class="sec">Ganti kendaraan</button></div></div>
+<div id="pau" class="ov" hidden><div class="wood"><h2 class="t">Jeda</h2><button class="gas" type="button"></button><button id="bRes" class="go t">Lanjut</button><button id="bMus" class="sec"></button><button id="bRe2" class="go t">Ulang balapan</button><button id="bGa2" class="sec">Ganti kendaraan</button></div></div>
 <div id="end" class="ov" hidden><div class="wood"><h2 class="t" id="eT"></h2><ol id="rank"></ol><p id="prz"></p><p id="best"></p><button id="bRe" class="go t">Balap lagi</button><button id="bGa" class="sec">Ganti kendaraan</button></div></div>
 
 <script>addEventListener('error',()=>{const b=document.getElementById('bGo');if(b.disabled)b.textContent='Gagal memuat 3D'},true)</script>
@@ -353,13 +353,53 @@ function skid(k,on){const c=cos(k.body),n=sin(k.body);[-1.25,1.25].forEach((q,i)
   l.a=A;l.b=B;l.p.copy(wv)})}
 
 /* ===== Suara ===== */
-let AC,eng,mute=false;
-function audio(){if(AC)return AC.resume();try{AC=new(window.AudioContext||webkitAudioContext)();const o=AC.createOscillator(),o2=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=500;g.gain.value=0;o.connect(f);o2.connect(f);f.connect(g).connect(AC.destination);o.start();o2.start();eng={o,o2,f,g}}catch{}}
-const snd=(a,b,t,type='square',v=.06,dl=0)=>{if(!AC||mute)return;const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+dl;o.type=type;o.frequency.setValueAtTime(a,n);o.frequency.exponentialRampToValueAtTime(b,n+t);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+t);o.connect(g).connect(AC.destination);o.start(n);o.stop(n+t)};
+let noiseB,AC,OUT,MUS,eng,mute=false,musOn=true;try{musOn=localStorage.wussMus!=='0'}catch{}
+const noise=()=>{if(!noiseB){noiseB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const a=noiseB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=random()*2-1}const s=AC.createBufferSource();s.buffer=noiseB;return s};
+/* Suara yang terus menyala dan diatur volumenya: decit ban, tanah kasar, dengung antigravitasi */
+let scr,rum,hum;
+function loops(){const mkN=(type,f,q)=>{const s=noise(),b=AC.createBiquadFilter(),g=AC.createGain();s.loop=true;b.type=type;b.frequency.value=f;b.Q.value=q;g.gain.value=0;s.connect(b).connect(g).connect(OUT);s.start(0,random());return{b,g}};
+  scr=mkN('bandpass',1500,7);rum=mkN('lowpass',240,1);const o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain();o.type=o2.type='triangle';o.frequency.value=110;o2.frequency.value=165.6;g.gain.value=0;o.connect(g);o2.connect(g);g.connect(OUT);o.start();o2.start();hum={o,o2,g}}
+function loopMix(){const q=AC.currentTime,on=(state==='race')&&!paused,dr=on&&me.drift&&me.air<=0,A=me.agv>.5;
+  scr.g.gain.setTargetAtTime(dr&&!A?.2+me.charge*.1:0,q,.05);scr.b.frequency.setTargetAtTime(1250+me.charge*700+sin(clock*31)*90,q,.03);
+  rum.g.gain.setTargetAtTime(on&&me.air<=0&&!A?(abs(me.lat)>C.road+.4?.55:.1)*min(1,abs(me.v)/20):0,q,.06);
+  hum.g.gain.setTargetAtTime(on?me.agv*.05:0,q,.1);const f=(110+me.v*1.6)*(dr?1.5:1);hum.o.frequency.setTargetAtTime(f,q,.08);hum.o2.frequency.setTargetAtTime(f*1.505,q,.08)}
 
-let noiseB;function whoosh(t){if(!AC||mute)return;if(!noiseB){noiseB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const a=noiseB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=random()*2-1}
+/* ===== Musik: lagu orisinal 16 bar, dimainkan not demi not. Huruf kecil = oktaf 5, besar = oktaf 6, titik = diam ===== */
+const SONG={ch:['C','Am','F','G','C','Am','F','G','F','G','Em','Am','F','G','C','C'],
+ mel:['g..e..g.a.g.e.d.','c..e..a...g.e...','f..a..C...a.g.f.','g..d..g.b...D...','C..g..e.g.a.g.e.','a..e..c.e.a...e.','f.f.a..C..a.f.a.','b..g..d.g.......','a..a.C..a..f....','b..b.D..b..g....','e.g.b..g.e.g.b..','a.C.E..C.a......','f..a..C.f..a..C.','g..b..D.g..b..D.','E..C..g.e..g..C.','C...g...C.......']};
+const CH={C:[0,4,7],Am:[-3,0,4],F:[-7,-3,0],G:[-5,-1,2],Em:[-8,-5,-1]},NT={c:12,d:14,e:16,f:17,g:19,a:21,b:23,C:24,D:26,E:28},LO={c:9,d:11,e:12,f:14,g:16,a:17,b:19,C:21,D:23,E:24};
+const hz=(n,t=0)=>261.63*2**((n+t)/12);
+const tone=(f,t,len,v,type='sine')=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(MUS);o.start(t);o.stop(t+len+.02)};
+const pan=(f,t,v)=>{tone(f,t,.42,v);tone(f*2.005,t,.2,v*.42);tone(f*4.02,t,.07,v*.16)}; // steel pan / marimba
+const hitN=(t,len,v,f,type='highpass')=>{const s=noise(),b=AC.createBiquadFilter(),g=AC.createGain();b.type=type;b.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+len);s.connect(b).connect(g).connect(MUS);s.start(t,random()*1.5,len+.05)};
+const drum=(t,a,b,len,v)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+len*.6);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(MUS);o.start(t);o.stop(t+len+.02)};
+function playStep(n,t,race,key,sp){const bar=floor(n/16)%16,i=n%16,c=CH[SONG.ch[bar]],m=SONG.mel[bar][i];
+  if(m!=='.')pan(hz(NT[m],key),t,race?.2:.15);
+  if(race&&bar>7&&m!=='.')tone(hz(LO[m],key),t,.22,.05,'triangle');                       // suara dua di bagian B
+  const b={0:c[0],6:c[2],10:c[0]+12,12:c[2],14:race?c[1]:null}[i];if(b!=null)tone(hz(b-12,key),t,.26,.3,'triangle');
+  if(i%4===2)for(const q of c)tone(hz(q+12,key),t,race?.1:.16,.05,'sawtooth');               // ukulele di ketukan gantung
+  if(i%2===0)hitN(t,.04,i%4===2?.13:.07,7000);
+  if([3,6,11,14].includes(i))drum(t,i===6?330:250,i===6?240:170,.14,.13);                    // conga
+  if(race){if(i===0||i===8||i===10&&bar%2)drum(t,150,45,.2,.5);if(i===4||i===12)hitN(t,.11,.2,1900,'bandpass');if(bar%8===7&&i>11)hitN(t,.07,.16,1500+i*90,'bandpass')}
+  if(sp)tone(hz(c[i%3]+24+(i%6>2?12:0),key),t,.13,.05,'square')}                             // arpeggio saat antigravitasi
+let mMode='',mStep=0,mNext=0;
+function tick(){if(!AC||AC.state!=='running')return;const mode=state==='race'?'race':state==='menu'||state==='garage'||state==='end'&&endT<=-1.5?'menu':'',q=AC.currentTime;
+  if(mode!==mMode){mMode=mode;mStep=0;mNext=q+.05}
+  MUS.gain.setTargetAtTime(musOn&&mode?(paused?.3:mode==='race'?1.05:.9):0,q,paused?.1:.06);loopMix();
+  if(!mode||!musOn)return;if(mNext<q-.3)mNext=q+.05;
+  const last=mode==='race'&&me.prog>=(C.laps-1)*N,bpm=mode==='race'?(last?152:136):104;
+  while(mNext<q+.16){playStep(mStep++,mNext+(mStep%2?0:.012),mode==='race',last?2:0,mode==='race'&&me.agv>.5);mNext+=15/bpm}}
+/* Sorak penonton + tepuk tangan */
+function cheer(v,len){if(!AC||mute)return;const q=AC.currentTime;for(const[f,a]of[[700,1],[1300,.8],[2300,.4]]){const s=noise(),b=AC.createBiquadFilter(),g=AC.createGain();s.loop=true;b.type='bandpass';b.frequency.setValueAtTime(f*.8,q);b.frequency.linearRampToValueAtTime(f*1.15,q+.5);b.frequency.linearRampToValueAtTime(f*.9,q+len);b.Q.value=1.6;g.gain.setValueAtTime(.001,q);g.gain.linearRampToValueAtTime(v*a,q+.35);g.gain.exponentialRampToValueAtTime(.001,q+len);s.connect(b).connect(g).connect(OUT);s.start(q,random());s.stop(q+len)}
+  for(let i=0;i<len*22;i++){const t=q+.2+random()*(len-.5),s=noise(),b=AC.createBiquadFilter(),g=AC.createGain();b.type='bandpass';b.frequency.value=900+random()*1400;b.Q.value=2;g.gain.setValueAtTime(v*.9*(1-(t-q)/len),t);g.gain.exponentialRampToValueAtTime(.0001,t+.035);s.connect(b).connect(g).connect(OUT);s.start(t,random(),.05)}
+  for(let i=0;i<4;i++)snd(700+random()*500,1300+random()*600,.35,'sine',v*.12,.25+random()*len*.4)}
+const quack=()=>{snd(520,300,.11,'sawtooth',.09);snd(560,280,.14,'sawtooth',.09,.13)};
+function audio(){if(AC)return AC.resume();try{AC=new(window.AudioContext||webkitAudioContext)();OUT=AC.createGain();OUT.gain.value=mute?0:1;const lim=AC.createDynamicsCompressor();lim.threshold.value=-10;lim.ratio.value=8;OUT.connect(lim).connect(AC.destination);MUS=AC.createGain();MUS.gain.value=0;MUS.connect(OUT);loops();setInterval(tick,40);const o=AC.createOscillator(),o2=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=500;g.gain.value=0;o.connect(f);o2.connect(f);f.connect(g).connect(OUT);o.start();o2.start();eng={o,o2,f,g}}catch{}}
+const snd=(a,b,t,type='square',v=.06,dl=0)=>{if(!AC||mute)return;const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+dl;o.type=type;o.frequency.setValueAtTime(a,n);o.frequency.exponentialRampToValueAtTime(b,n+t);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+t);o.connect(g).connect(OUT);o.start(n);o.stop(n+t)};
+
+function whoosh(t){if(!AC||mute)return;
   const n=AC.currentTime,L=min(1.7,.5+t*.6),s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseB;f.type='bandpass';f.Q.value=.9;f.frequency.setValueAtTime(350,n);f.frequency.exponentialRampToValueAtTime(2600,n+.16);f.frequency.exponentialRampToValueAtTime(500,n+L);
-  g.gain.setValueAtTime(.001,n);g.gain.exponentialRampToValueAtTime(.3,n+.09);g.gain.exponentialRampToValueAtTime(.001,n+L);s.connect(f).connect(g).connect(AC.destination);s.start(n);s.stop(n+L)}
+  g.gain.setValueAtTime(.001,n);g.gain.exponentialRampToValueAtTime(.3,n+.09);g.gain.exponentialRampToValueAtTime(.001,n+L);s.connect(f).connect(g).connect(OUT);s.start(n);s.stop(n+L)}
 
 /* ===== Input ===== */
 const key={},inp={pad:0,drift:false,brake:false},gp={x:0,gas:0,brake:0,b:[]};let autoGas=true;try{autoGas=localStorage.wussGas!=='0'}catch{}
@@ -384,7 +424,7 @@ addEventListener('blur',()=>{for(const k in key)key[k]=0;inp.brake=false;up()});
 /* ===== Aturan main ===== */
 const turbo=(k,t)=>{k.boostT=min(3.2,k.boostT+t*k.bT);if(k===me&&!k.done){kick=1;whoosh(t);snd(180,900,.35,'sawtooth',.05)}};
 let lastPress=-9,clock=0;
-function press(k){if(k===me)lastPress=clock;if(state!=='race'||k.auto&&k===me)return;k.held=true;if(k.win>0&&k.drift){k.charge=0;k.win=0;k.hot=false;return}if(k.air<=0&&!k.spin){k.vy=C.hop;k.air=.01;if(k===me)snd(240,480,.12,'triangle',.08)}}
+function press(k){if(k===me)lastPress=clock;if(state!=='race'||k.auto&&k===me)return;k.held=true;if(k.win>0&&k.drift){k.charge=0;k.win=0;k.hot=false;return}if(k.air<=0&&!k.spin){k.vy=C.hop;k.air=.01;if(k===me){snd(240,480,.12,'triangle',.08);if(k.veh==='bebek')quack()}}}
 function release(k){if(!k.held)return;k.held=false;if(!k.drift)return;
   if(!k.burn&&k.charge>=C.hotA&&k.charge<=C.hotB){k.chain++;k.hot=false;turbo(k,.55+.3*k.chain);spark(k,14+k.chain*10);if(k===me)flash(['','Turbo!','Turbo x2!','Turbo x3!'][k.chain]);if(k.chain<3){k.win=.5;k.charge=0;return}}
   endDrift(k)}
@@ -449,8 +489,8 @@ function step(d){clock+=d;
     for(let i=bananas.length;i--;){const b=bananas[i];b.t-=d;for(const k of K)if((k!==b.o||b.t<0)&&k.air<.8&&hitAt(b,k,3)){hit(k);S.remove(b.m);bananas.splice(i,1);break}}
     for(let i=shots.length;i--;){const b=shots[i];b.t-=d;b.s+=58*d/STEP;let tg=null,g=45/STEP;for(const k of K)if(k!==b.o){const q=gap(k.prog,b.s)/STEP;if(q>-2&&q<g)g=q,tg=k}if(tg)b.l=damp(b.l,tg.lat,7,d);at(b.s,b.l,b.m.position,.7);b.m.rotation.x+=d*18;puff(b.m.position.x,b.m.position.y,b.m.position.z,'#d9a673',.7,.4);
       let dead=b.t<0;for(const k of K)if(k!==b.o&&hitAt(b,k,5)){hit(k);dead=true;if(b.o===me)flash('Kena '+k.name+'!');break}if(dead){S.remove(b.m);shots.splice(i,1)}}
-    for(const k of K)if(!k.done&&k.prog>=C.laps*N){k.done=++doneN;k.time=raceT;if(k===me){prize=[0,300,200,120,60][k.done]+k.nut*5;sv.coins+=prize;save();state='end';endT=2;me.auto=true;endDrift(me);me.held=false;say('Finis!',0);[523,659,784,1047].forEach((f,i)=>snd(f,f,.2,'square',.07,i*.14))}}
-    if(state==='end'){if(endT>0)endT-=d;if(endT<=0&&shown!==doneN){shown=doneN;finish()}}}
+    for(const k of K)if(!k.done&&k.prog>=C.laps*N){k.done=++doneN;k.time=raceT;if(k===me){prize=[0,300,200,120,60][k.done]+k.nut*5;sv.coins+=prize;save();state='end';endT=2;me.auto=true;endDrift(me);me.held=false;say('Finis!',0);(k.done===1?[523,523,523,659,784,659,784,1047]:k.done<4?[523,659,784,1047]:[523,494,440,392]).forEach((f,i)=>{const t=k.done===1?[0,.12,.24,.36,.54,.72,.84,.96][i]:i*.15;snd(f,f,i>6?.7:.2,'square',.06,t);snd(f*1.5,f*1.5,.2,'triangle',.06,t)});cheer([0,.3,.2,.14,.06][k.done],k.done===1?4.5:3)}}
+    if(state==='end'){endT-=d;if(endT<=0&&shown!==doneN){shown=doneN;finish()}}}
 }
 const E1=new T.Euler(0,0,0,'YXZ');
 function pose(k,d,t){const m=k.m,g=m.g,A=k.agv;place(k);g.position.copy(k.p).addScaledVector(k.u,A*(.3+sin(t*5+k.id)*.07));quat(k.prog,g.quaternion).multiply(QX.setFromEuler(E1.set(-clamp(k.vy*.018,-.15,.2),k.rel-k.body+(k.spin>0?k.spin*11:0),0)));
@@ -524,8 +564,9 @@ function start(){audio();$('gar').hidden=true;disc.visible=false;grid();cam.clea
 function finish(){const o=ranked();$('eT').textContent=['','Juara 1!','Posisi 2','Posisi 3','Posisi 4'][me.done];$('rank').innerHTML=o.map((k,i)=>`<li class="${k===me?'me':''}">${i+1}<i style="background:${k.col}"></i>${k.name}<span>${k.done?fmt(k.time):'masih balapan'}</span></li>`).join('');
   $('prz').innerHTML=COIN+`<b>+${prize}</b> koin. Tabungan: ${sv.coins.toLocaleString('id')}`;let b=0;try{b=+localStorage.wussBest2||0;if(!b||me.time<b)localStorage.wussBest2=b=me.time}catch{}$('best').textContent=b?'Waktu terbaikmu: '+fmt(b):'';say('');$('end').hidden=false}
 function pause(f){if(state!=='race'&&state!=='count')return;paused=f??!paused;$('pau').hidden=!paused;up()}
-$('bGo').onclick=$('bGa').onclick=$('bGa2').onclick=garage;$('bRe').onclick=$('bRe2').onclick=start;$('bPause').onclick=()=>pause();$('bRes').onclick=()=>pause(false);$('bSnd').onclick=()=>{mute=!mute;$('sw').setAttribute('d',mute?'M17 9l5 6M22 9l-5 6':'M17 9q2.5 3 0 6')};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});
+$('bGo').onclick=$('bGa').onclick=$('bGa2').onclick=garage;$('bRe').onclick=$('bRe2').onclick=start;$('bPause').onclick=()=>pause();$('bRes').onclick=()=>pause(false);$('bSnd').onclick=()=>{mute=!mute;if(OUT)OUT.gain.setTargetAtTime(mute?0:1,AC.currentTime,.03);$('sw').setAttribute('d',mute?'M17 9l5 6M22 9l-5 6':'M17 9q2.5 3 0 6')};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause(true);AC?.suspend()}else AC?.resume()});
+const musUI=()=>$('bMus').textContent='Musik: '+(musOn?'nyala':'mati');musUI();$('bMus').onclick=()=>{musOn=!musOn;try{localStorage.wussMus=musOn?'1':'0'}catch{}musUI()};
 function size(){const w=innerWidth,h=innerHeight;R.setPixelRatio(ratio);R.setSize(w,h,false);cam.aspect=w/h;pm.uniforms.h.value=h*ratio}addEventListener('resize',size);
 
 let last=0,slow=0;
@@ -533,9 +574,9 @@ function frame(n){requestAnimationFrame(frame);pads_();const raw=(n-last)/1000;l
   // turunkan resolusi otomatis bila HP berat
   if(state==='race'&&!paused){slow=damp(slow,raw>.026?1:0,.6,d);if(slow>.7&&ratio>.75){ratio=max(.75,ratio*.82);slow=0;size()}}
   if(!paused){for(let r=d;r>1e-4;r-=1/60)step(min(r,1/60));for(const k of K)pose(k,state==='count'?0:d,t);sM.uniforms.tm.value=clock;if(sDirty){for(const a in sG.attributes)sG.attributes[a].needsUpdate=true;sDirty=false}parts(d);camera(d,t);if(state!=='menu'&&state!=='garage')hud(d,t)}
-  if(eng){const q=AC.currentTime,f=45+abs(me.v)*3.4+(me.boostT>0?35:0);eng.o.frequency.setTargetAtTime(f,q,.05);eng.o2.frequency.setTargetAtTime(f*.502,q,.05);eng.f.frequency.setTargetAtTime(260+abs(me.v)*16,q,.05);eng.g.gain.setTargetAtTime(mute||paused||state==='menu'||state==='garage'||document.hidden?0:.035,q,.08)}
+  if(eng){const q=AC.currentTime,f=(45+abs(me.v)*3.4+(me.boostT>0?35:0))*({truk:.72,pesawat:1.22,bebek:1.12,roket:.9,ufo:1.6}[me.veh]||1);eng.o.frequency.setTargetAtTime(f,q,.05);eng.o2.frequency.setTargetAtTime(f*.502,q,.05);eng.f.frequency.setTargetAtTime(260+abs(me.v)*16,q,.05);eng.g.gain.setTargetAtTime(mute||paused||state==='menu'||state==='garage'||document.hidden?0:.035,q,.08)}
   R.render(S,cam);post(t)}
-grid();size();window.wuss={VEH,press,release,inp,turbo,get fx(){return[fx,kick,cam.fov]},VID,sv,choose,setVeh,K,step,C,KV,LEN,N,A0,A1,AC1,ROLL,gp,info:()=>R.info.render,get state(){return state},set auto(v){me.auto=v}};
+grid();size();window.wuss={get snd(){return{AC,OUT,MUS}},VEH,press,release,inp,turbo,get fx(){return[fx,kick,cam.fov]},VID,sv,choose,setVeh,K,step,C,KV,LEN,N,A0,A1,AC1,ROLL,gp,info:()=>R.info.render,get state(){return state},set auto(v){me.auto=v}};
 $('bGo').disabled=false;$('bGo').textContent='Main';requestAnimationFrame(n=>{last=n;frame(n)});
 </script>
 </body>
