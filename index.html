@@ -102,6 +102,7 @@ body.desk #tr{bottom:16px}body.desk #spd{position:absolute;right:6px;bottom:0;fo
     <p><b>Diincar batok?</b> Lempar pisang atau pakai perisai untuk menangkis.</p>
     <button class="gas" type="button"></button>
     <button id="bGo" class="go t" disabled>Memuat...</button>
+    <p style="margin:8px 0 0;font-size:13px;text-align:center;opacity:.85">Jumlah pemain dihitung dengan nomor acak perangkat, tanpa data pribadi.</p>
   </div>
 </div>
 <style>
@@ -626,7 +627,7 @@ function step(d){clock+=d;if(state==='menu'||state==='garage'||state==='count')f
     for(let i=shots.length;i--;){const b=shots[i];b.t-=d;b.s+=58*d/STEP;let tg=null,g=45/STEP;for(const k of K)if(k!==b.o){const q=gap(k.prog,b.s)/STEP;if(q>-2&&q<g&&!(k.spin>0))g=q,tg=k}b.tg=tg;b.g=g*STEP;if(tg)b.l=damp(b.l,tg.lat,7,d);at(b.s,b.l,b.m.position,.7);b.m.rotation.x+=d*18;puff(b.m.position.x,b.m.position.y,b.m.position.z,'#d9a673',.7,.4);
       let dead=b.t<0;for(let j=bananas.length;j--;){const c=bananas[j];if(abs(gap(c.s,b.s))<2.6&&abs(c.l-b.l)<1.9){dead=true;bananas.splice(j,1);toss(c.m,c.o,9);for(let q=0;q<14;q++)puff(b.m.position.x,b.m.position.y,b.m.position.z,q%2?'#ffd21c':'#c98545',.4,.6,(random()-.5)*12,3+random()*6,(random()-.5)*12,14,1);if(c.o===me){flash('Tertangkis!');snd(300,900,.2,'triangle',.12)}break}}
       if(!dead)for(const k of K)if(k!==b.o&&hitAt(b,k,5)){if(!hit(k,'batok',b.o))continue;dead=true;break}if(dead){toss(b.m,{u:me.u,r:me.r,f:me.f,v:0},7);shots.splice(i,1)}}
-    for(const k of K)if(!k.done&&k.prog>=C.laps*N){k.done=++doneN;k.time=raceT;if(k===me){prize=Math.round([0,300,200,120,60][k.done]*AR.mul)+k.nut*5;sv.coins+=prize;save();state='end';endT=2;me.auto=true;endDrift(me);me.held=false;say('Finis!',0);(k.done===1?[523,523,523,659,784,659,784,1047]:k.done<4?[523,659,784,1047]:[523,494,440,392]).forEach((f,i)=>{const t=k.done===1?[0,.12,.24,.36,.54,.72,.84,.96][i]:i*.15;snd(f,f,i>6?.7:.2,'square',.06,t);snd(f*1.5,f*1.5,.2,'triangle',.06,t)});cheer([0,.3,.2,.14,.06][k.done],k.done===1?4.5:3)}}
+    for(const k of K)if(!k.done&&k.prog>=C.laps*N){k.done=++doneN;k.time=raceT;if(k===me){prize=Math.round([0,300,200,120,60][k.done]*AR.mul)+k.nut*5;sv.coins+=prize;save();lapor('selesai',{arena:ARID,kendaraan:me.veh,posisi:k.done,waktu:Math.round(raceT*1000)});state='end';endT=2;me.auto=true;endDrift(me);me.held=false;say('Finis!',0);(k.done===1?[523,523,523,659,784,659,784,1047]:k.done<4?[523,659,784,1047]:[523,494,440,392]).forEach((f,i)=>{const t=k.done===1?[0,.12,.24,.36,.54,.72,.84,.96][i]:i*.15;snd(f,f,i>6?.7:.2,'square',.06,t);snd(f*1.5,f*1.5,.2,'triangle',.06,t)});cheer([0,.3,.2,.14,.06][k.done],k.done===1?4.5:3)}}
     debris(d);threat=null;alertH=null;for(const h of hz)h(d,state==='race');if(alertH&&!me.done&&(beep-=d)<=0){beep=.3;snd(1050,1050,.05,'square',.05)}
     for(const b of shots)if(b.tg===me&&b.o!==me&&(!threat||b.g<threat.g))threat=b;if(threat&&state==='race'&&(beep-=d)<=0){beep=clamp(threat.g/85,.09,.42);snd(1400,1400,.06,'square',.07)}
     if(state==='end'){endT-=d;if(endT<=0&&shown!==doneN){shown=doneN;finish()}}}
@@ -698,13 +699,16 @@ const move=n=>choose(VID[(VID.indexOf(pick)+n+VID.length)%VID.length]);
 function garage(){audio();state='garage';paused=false;for(const i of['menu','end','pau','hud','are'])$(i).hidden=true;$('gar').hidden=false;grid();choose(sv.sel)}
 function garGo(){const v=VEH[pick];if(sv.own.includes(pick))return arenas();if(sv.coins<v.price){snd(200,110,.25,'square',.07);return}sv.coins-=v.price;sv.own.push(pick);sv.sel=pick;save();[660,880,1320].forEach((f,i)=>snd(f,f,.14,'sine',.1,i*.09));garUI()}
 $('car').onclick=e=>{const b=e.target.closest('.v');if(b)choose(b.dataset.v)};$('gL').onclick=()=>move(-1);$('gR').onclick=()=>move(1);$('gGo').onclick=garGo;
+/* Penghitung pemain: satu nomor acak per perangkat, dikirim hanya dari situs resmi */
+function lapor(aksi,x={}){if(location.hostname!=='wuss-kart.vercel.app')return;try{let id=localStorage.wussId;if(!id){id=crypto.randomUUID();localStorage.wussId=id;if(localStorage.wussId!==id)return}
+  fetch('https://veaetfhdorhzevoubktm.supabase.co/functions/v1/wuss',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({aksi,id,...x}),keepalive:true}).catch(()=>{})}catch{}}
 const bKey=id=>id==='kebun'?'wussBest2':'wussBest_'+id;let aSel='kebun';try{if(AREN[localStorage.wussArena])aSel=localStorage.wussArena}catch{}
 function areUI(){$('aL').innerHTML=AID.map(id=>{const a=AREN[id];let b=0;try{b=+localStorage[bKey(id)]||0}catch{}return`<button class="ar${id===aSel?' on':''}" data-a="${id}"><img src="${AIMG[id]}" alt=""><span class="t">${a.n}</span><em>${a.ch}</em><small>${'<u></u>'.repeat(a.lv)}${b?'<b>'+fmt(b)+'</b>':''}<b>${COIN}x${a.mul.toLocaleString('id')}</b></small></button>`}).join('')}
 function arenas(){if(state!=='garage')garage();$('gar').hidden=true;$('are').hidden=false;areUI()}
 function goArena(id){aSel=id;try{localStorage.wussArena=id}catch{}if(ARID===id){$('are').hidden=true;return start()}areUI();$('aT').textContent='Menyiapkan arena...';$('are').classList.add('busy');setTimeout(()=>{world(id);grid();R.compile(S,cam);$('are').classList.remove('busy');$('aT').textContent='Pilih arena';$('are').hidden=true;start()},60)}
 $('aL').onclick=e=>{const b=e.target.closest('.ar');if(b&&!$('are').classList.contains('busy')){audio();goArena(b.dataset.a)}};$('aB').onclick=()=>garage();$('bAr').onclick=arenas;
 const aMove=n=>{aSel=AID[(AID.indexOf(aSel)+n+AID.length)%AID.length];areUI();snd(500,700,.08,'sine',.07)};
-function start(){audio();$('gar').hidden=true;disc.visible=false;grid();cam.clearViewOffset();for(const k of K)k.m.g.visible=true;old={};state='count';paused=false;cd=3.9;cdn=9;raceT=doneN=shown=0;camNew=true;fx=kick=0;for(const i of['menu','end','pau'])$(i).hidden=true;$('hud').hidden=false;say('')}
+function start(){audio();lapor('mulai');$('gar').hidden=true;disc.visible=false;grid();cam.clearViewOffset();for(const k of K)k.m.g.visible=true;old={};state='count';paused=false;cd=3.9;cdn=9;raceT=doneN=shown=0;camNew=true;fx=kick=0;for(const i of['menu','end','pau'])$(i).hidden=true;$('hud').hidden=false;say('')}
 function finish(){const o=ranked();$('eT').textContent=['','Juara 1!','Posisi 2','Posisi 3','Posisi 4'][me.done];$('rank').innerHTML=o.map((k,i)=>`<li class="${k===me?'me':''}">${i+1}<i style="background:${k.col}"></i>${k.name}<span>${k.done?fmt(k.time):'masih balapan'}</span></li>`).join('');
   $('prz').innerHTML=COIN+`<b>+${prize}</b> koin. Tabungan: ${sv.coins.toLocaleString('id')}`;let b=0;try{b=+localStorage[bKey(ARID)]||0;if(!b||me.time<b)localStorage[bKey(ARID)]=b=me.time}catch{}$('best').textContent=b?AR.n+', waktu terbaikmu: '+fmt(b):'';say('');$('end').hidden=false}
 function pause(f){if(state!=='race'&&state!=='count')return;paused=f??!paused;$('pau').hidden=!paused;up()}

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Statistik Wuss Kart</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#74401d;color:#fff;color-scheme:dark;font:600 16px/1.5 Nunito,system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:24px 16px 48px}h1,h2,.n{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05}h1{font-size:40px;margin:0 0 16px}h1 span{color:#ffc81f}h2{font-size:24px;margin:28px 0 10px}
+form{display:flex;gap:10px;max-width:440px}input,button{font:inherit;height:50px;border-radius:12px;border:3px solid #40210f}input{flex:1;padding:0 14px;background:#fff;color:#2b160a}button{padding:0 22px;background:#f9a90e;color:#2b160a;font-weight:900;cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.hero{background:#f9a90e;color:#2b160a;border-radius:18px;padding:18px 22px}.hero .n{font-size:84px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}.g div{background:#40210f;border-radius:14px;padding:12px 16px}.g .n{font-size:34px;color:#ffc81f}
+.b{display:grid;grid-template-columns:130px 1fr 110px;gap:10px;align-items:center;margin:7px 0}.b i{display:block;height:20px;border-radius:6px;background:#ffc81f;min-width:3px}.b em{font-style:normal;text-align:right;font-size:14px}
+#h{display:flex;align-items:flex-end;gap:5px;height:190px;background:#40210f;border-radius:14px;padding:26px 12px 26px}#h div{flex:1;background:#ffc81f;border-radius:5px 5px 0 0;position:relative;min-height:3px}#h b,#h small{position:absolute;left:-6px;right:-6px;text-align:center;font-size:13px}#h b{bottom:100%}#h small{top:100%}
+@media(max-width:520px){.b{grid-template-columns:104px 1fr 92px}#h div:nth-child(even) small{display:none}}
+</style></head><body><main><h1>Wuss <span>Kart</span>: statistik</h1>
+<form id="f"><input id="k" type="password" placeholder="Kode statistik" aria-label="Kode statistik" autocomplete="current-password" required><button>Buka</button></form><p id="m" role="status"></p><div id="o" hidden></div></main>
+<script>
+{const $=i=>document.getElementById(i),A={kebun:'Kebun Kelapa',pantai:'Pantai Ombak',rumah:'Dalam Rumah',angkasa:'Luar Angkasa'},K={batok:'Batok Kelapa',bambu:'Bamboo Buggy',truk:'Truk Kebun',pesawat:'Pesawat Capung',bebek:'Bebek Apung',roket:'Roket',ufo:'UFO Nyasar'};
+const a=n=>Number(n||0).toLocaleString('id'),w=ms=>Math.floor(ms/60000)+':'+(ms%60000/1000).toFixed(2).padStart(5,'0');
+const bars=(l,N)=>{const t=Math.max(1,...l.map(x=>+x.n));return l.length?l.map(x=>`<div class="b"><span>${N[x.nama]||'Lain'}</span><i style="width:${x.n/t*100}%"></i><em>${a(x.n)}${x.tercepat?' ('+w(+x.tercepat)+')':''}</em></div>`).join(''):'<p>Belum ada balapan selesai.</p>'};
+$('f').onsubmit=async e=>{e.preventDefault();$('m').textContent='Memuat...';try{const r=await fetch('https://veaetfhdorhzevoubktm.supabase.co/functions/v1/wuss',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({aksi:'statistik',kode:$('k').value})}),d=await r.json();
+ if(!r.ok){$('m').textContent=r.status===401?'Kode salah.':r.status===503?'Kode statistik belum diatur di Supabase (minimal 8 karakter).':'Server sedang bermasalah. Coba lagi.';return}
+ $('m').textContent='';const t=Math.max(1,...d.harian.map(x=>x.baru));$('o').hidden=false;
+ $('o').innerHTML=`<div class="hero"><div class="n">${a(d.pemain)}</div>pemain unik sejak dihitung (1 perangkat = 1)</div><div class="g">${[['Pemain baru hari ini',d.baru_hari_ini],['Main hari ini',d.aktif_hari_ini],['Main 7 hari terakhir',d.aktif_7_hari],['Kembali di hari lain',d.kembali],['Balapan dimulai',d.mulai],['Balapan selesai',d.selesai]].map(([n,v])=>`<div><div class="n">${a(v)}</div>${n}</div>`).join('')}</div><h2>Pemain baru, 14 hari terakhir</h2><div id="h">${d.harian.map(x=>`<div style="height:${x.baru/t*100}%"><b>${x.baru||''}</b><small>${+x.tgl.slice(8)}/${+x.tgl.slice(5,7)}</small></div>`).join('')}</div><h2>Arena terfavorit (waktu tercepat)</h2>${bars(d.arena,A)}<h2>Kendaraan terfavorit</h2>${bars(d.kendaraan,K)}`}catch{$('m').textContent='Tidak bisa terhubung. Periksa internet atau pastikan proyek Supabase aktif.'}}}
+</script></body></html>
