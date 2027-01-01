@@ -17,3 +17,7 @@ Buka lewat server lokal, misalnya `npx serve .`, lalu buka alamat yang muncul. P
 | Gas (bawaan otomatis) | - | W | A |
 
 Angka untuk mengatur rasa main ada di objek `C` di awal skrip.
+
+## Kendaraan dan koin
+
+Kendaraan ada di objek `VEH`: nama, harga, statistik `[kecepatan, akselerasi, kendali, turbo]` (skala 1-5), dan bentuk 3D-nya. Hadiah per balapan: 300, 200, 120, 60 koin untuk posisi 1-4, ditambah 5 koin per kelapa yang tersisa. Koin dan kendaraan pemain tersimpan di browser masing-masing (`localStorage`).
