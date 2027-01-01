@@ -32,3 +32,7 @@ Arena ada di objek `AREN`. Tiap arena punya titik trek (`pts`), tampilan dan rin
 | Pantai Ombak | Ombak pasang, kepiting | x1,2 |
 | Dalam Rumah | Cakar kucing, tumpahan susu | x1,3 |
 | Luar Angkasa | Gravitasi rendah, meteor, tepi tanpa pagar | x1,5 |
+
+## Statistik pemain
+
+Pemain unik dihitung per perangkat (nomor acak di `localStorage`) lewat Edge Function Supabase `wuss`. Buka `/statistik.html` dengan kode rahasia `STAT_KODE` yang disimpan di Supabase. `api/ping.js` dipanggil harian supaya database gratis tidak dijeda.
